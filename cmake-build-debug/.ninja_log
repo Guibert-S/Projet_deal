@@ -1,0 +1,10 @@
+# ninja log v5
+1	335	7379057036073262	build.ninja	18f09d9a12248026
+6	1377	7379022154655012	CMakeFiles/untitled1.dir/main.cpp.obj	5552bb51dfbaecf4
+21	1103	7378997028226071	CMakeFiles/untitled1.dir/Bank.cpp.obj	f175a0da4a1ab047
+753	1159	7378961780113550	untitled1.exe	f216cd0b5a04f9a5
+38	1097	7378997028206050	CMakeFiles/untitled1.dir/Lender.cpp.obj	4046e03d25651d00
+14	1101	7378997028246081	CMakeFiles/untitled1.dir/Borrower.cpp.obj	86ffe504234eb38d
+30	1174	7378997028972907	CMakeFiles/untitled1.dir/Facility.cpp.obj	b50bdb7b2d000ff0
+16	1583	7379022156713914	CMakeFiles/untitled1.dir/DatabaseManager.cpp.obj	155f788fe80e899e
+1	271	7379057036073262	build.ninja	18f09d9a12248026
