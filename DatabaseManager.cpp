@@ -11,6 +11,7 @@ DatabaseManager::DatabaseManager(const std::string& connectionString) : conn(con
     this->facilities = this->getAllFacilities();
     this->getAllFacilitesPerDeal();
     this->parts = this->getAllParts();
+    this->portfolios = this->getAllPortfolios();
 }
 /**
 DatabaseManager::~DatabaseManager() {
@@ -490,6 +491,22 @@ Portfolio DatabaseManager::getPortfolioById(const int portfolioId) {
     return portfolios[0];
 }
 
+std::vector<Portfolio> DatabaseManager::getAllPortfolios() {
+    std::vector<Portfolio> portfolios;
+    std::vector<Part> partsOfPortfolio;
+    try {
+        pqxx::nontransaction N(conn);
+        pqxx::result R(N.exec("SELECT * FROM portfolios"));
+        N.commit();
+        for (auto row : R) {
+            partsOfPortfolio = DatabaseManager::getPartsOfPortfolioById(row["portfolio_id"].as<int>());
+            portfolios.emplace_back(row["portfolio_id"].as<int>(), DatabaseManager::getBankInstanceById(row["owner_id"].as<int>()),row["description"].as<std::string>(), partsOfPortfolio);
+        }
+    } catch (const std::exception& e) {
+        std::cerr << "Exception: " << e.what() << std::endl;
+    }
+    return portfolios;
+}
 
 
 DatabaseManager::~DatabaseManager() {
@@ -510,4 +527,28 @@ void DatabaseManager::getAllFacilitesPerDeal() {
         }
     }
 
+}
+
+const std::vector<Bank> &DatabaseManager::getBanks() const {
+    return banks;
+}
+
+const std::vector<Borrower> &DatabaseManager::getBorrowers() const {
+    return borrowers;
+}
+
+const std::vector<Deal> &DatabaseManager::getDeals() const {
+    return deals;
+}
+
+const std::vector<Facility> &DatabaseManager::getFacilities() const {
+    return facilities;
+}
+
+const std::vector<Part> &DatabaseManager::getParts() const {
+    return parts;
+}
+
+const std::vector<Portfolio> &DatabaseManager::getPortfolios() const {
+    return portfolios;
 }

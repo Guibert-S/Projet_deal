@@ -95,6 +95,7 @@ void Deal::checkStatus() {
     if( facilitiesAmountRemaining <= 0){
         status = "terminated";
     }
+
 }
 
 const std::vector<Facility>& Deal::getFacilities() const {

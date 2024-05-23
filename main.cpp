@@ -18,7 +18,7 @@ int main(int argc, char* argv[]) {
     dbManager.updateBank(bank);
     */
 
-
+    /**
 
     dbManager.addBorrower(5,"Marathon Oil");
 
@@ -27,12 +27,12 @@ int main(int argc, char* argv[]) {
         std::cout << "Bank ID: " << bank.getId() << ", Name: " << bank.getName() << std::endl;
     }
 
-    auto borrowers = dbManager.getAllBorrowers();
+    auto borrowers = dbManager.getBorrowers();
     for (const auto& borrower : borrowers) {
         std::cout << "Borrower ID: " << borrower.getId() << ", Borrower: " << borrower.getName() << std::endl;
     }
 
-    auto deal = dbManager.getDealById(1);
+    auto deal = dbManager.getDealInstanceById(1);
 
     deal.setStatus("active");
 
@@ -44,21 +44,25 @@ int main(int argc, char* argv[]) {
         std::cout << "Bank ID: " << bank.getId() << ", Name: " << bank.getName() << std::endl;
     }
 
-    auto facilities = dbManager.getAllFacilities();
+     */
+
+    auto &deals = dbManager.getDeals();
+    auto &facilities = dbManager.getFacilities();
+    auto &parts = dbManager.getParts();
+    auto &portfolios = dbManager.getPortfolios();
+
+    Part part = parts[0];
+
+    /**
 
     for (const auto& facility : facilities) {
         std::cout << facility.getFacilityId() << " " << facility.getAmount() << std::endl;
     }
 
-    auto ptf = dbManager.getPortfolioById(1);
-
-    auto facility = facilities[0];
-
-    auto parts = dbManager.getAllParts();
-
-    auto part = parts[0];
-
     std::cout << part.computeInterestPayment() << std::endl;
+    */
+
+    part.receivePayment();
 
     std::cout << "END" << std::endl;
 

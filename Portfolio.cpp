@@ -22,3 +22,4 @@ void Portfolio::addPart(Part part) {
 std::vector<Part> Portfolio::getParts() const {
     return parts;
 }
+

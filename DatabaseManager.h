@@ -62,13 +62,30 @@ public:
     Portfolio getPortfolioById(const int portfolioId);
     std::vector<Part> getPartsOfPortfolioById(const int portfolioId);
 
+    std::vector<Portfolio> getAllPortfolios();
+
 private:
     pqxx::connection conn;
     std::vector<Bank> banks;
     std::vector<Borrower> borrowers;
     std::vector<Deal> deals;
     std::vector<Facility> facilities;
+public:
+    const std::vector<Bank> &getBanks() const;
+
+    const std::vector<Borrower> &getBorrowers() const;
+
+    const std::vector<Deal> &getDeals() const;
+
+    const std::vector<Facility> &getFacilities() const;
+
+    const std::vector<Part> &getParts() const;
+
+    const std::vector<Portfolio> &getPortfolios() const;
+
+private:
     std::vector<Part> parts;
+    std::vector<Portfolio> portfolios;
 
     bool insertBank(const Bank bank);
 
