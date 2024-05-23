@@ -9,20 +9,42 @@
 #define PART_H
 
 #include <string>
+#include "Facility.h"
 
 class Part {
 public:
-    Part(int partId, int facilityId, double amountRepaid, const std::string& repaymentDate);
+
+    Part(int partId, Facility facility, double amountRepaid, std::string repaymentDate);
+
     int getPartId() const;
-    int getFacilityId() const;
+
+    void setPartId(int partId);
+
+    const Facility &getFacility() const;
+
+    void setFacility(const Facility &facility);
+
     double getAmountRepaid() const;
-    std::string getRepaymentDate() const;
+
+    void setAmountRepaid(double amountRepaid);
+
+    const std::string &getRepaymentDate() const;
+
+    void setRepaymentDate(const std::string &repaymentDate);
+
+    double computeInterestPayment();
+    int daysBetweenDates(const std::string& startDateStr, const std::string& endDateStr);
+    static tm parseDate(const std::string &dateStr);
+
+    void receivePayment();
 
 private:
     int partId;
-    int facilityId;
+    Facility facility;
     double amountRepaid;
     std::string repaymentDate;
+
+
 };
 
 #endif

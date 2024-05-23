@@ -14,18 +14,18 @@
 
 class Portfolio {
 public:
-    Portfolio(int portfolioId, int ownerId, const std::string& description);
+    Portfolio(int portfolioId, Bank owner, const std::string description, std::vector<Part> parts);
     int getPortfolioId() const;
-    int getOwnerId() const;
+    Bank getOwner() const;
     std::string getDescription() const;
-    void addPart(Part* part);
-    std::vector<Part*> getParts() const;
+    void addPart(Part part);
+    std::vector<Part> getParts() const;
 
 private:
     int portfolioId;
-    int ownerId;
+    Bank owner;
     std::string description;
-    std::vector<Part*> parts;
+    std::vector<Part> parts;
 };
 
 #endif

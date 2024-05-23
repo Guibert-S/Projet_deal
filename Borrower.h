@@ -7,6 +7,10 @@
 
 class Borrower {
 public:
+    void setId(int id);
+
+    void setName(const std::string &name);
+
     Borrower(int id, const std::string& name);
     int getId() const;
     std::string getName() const;

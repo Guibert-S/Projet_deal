@@ -1,40 +1,106 @@
 #include "Deal.h"
+#include "Facility.h"
 
-Deal::Deal(int dealId, const std::string& contractNumber, Bank* agent, const std::vector<Bank*>& pool, Borrower* borrower, double amount, const std::string& currency, const std::string& startDate, the std::string& endDate, const std::string& status)
+Deal::Deal(int dealId, const std::string& contractNumber, Bank agent, std::vector<Bank> pool, Borrower borrower, double amount, const std::string& currency, const std::string& startDate, const std::string& endDate, const std::string& status)
         : dealId(dealId), contractNumber(contractNumber), agent(agent), pool(pool), borrower(borrower), amount(amount), currency(currency), startDate(startDate), endDate(endDate), status(status) {}
 
-std::string Deal::getContractNumber() const {
+int Deal::getDealId() const {
+    return dealId;
+}
+
+void Deal::setDealId(int dealId) {
+    Deal::dealId = dealId;
+}
+
+const std::string &Deal::getContractNumber() const {
     return contractNumber;
 }
 
-Bank* Deal::getAgent() const {
+void Deal::setContractNumber(const std::string &contractNumber) {
+    Deal::contractNumber = contractNumber;
+}
+
+const Bank &Deal::getAgent() const {
     return agent;
 }
 
-std::vector<Bank*> Deal::getPool() const {
+void Deal::setAgent(const Bank &agent) {
+    Deal::agent = agent;
+}
+
+const std::vector<Bank> &Deal::getPool() const {
     return pool;
 }
 
-Borrower* Deal::getBorrower() const {
+void Deal::setPool(const std::vector<Bank> &pool) {
+    Deal::pool = pool;
+}
+
+const Borrower &Deal::getBorrower() const {
     return borrower;
+}
+
+void Deal::setBorrower(const Borrower &borrower) {
+    Deal::borrower = borrower;
 }
 
 double Deal::getAmount() const {
     return amount;
 }
 
-std::string Deal::getCurrency() const {
+void Deal::setAmount(double amount) {
+    Deal::amount = amount;
+}
+
+const std::string &Deal::getCurrency() const {
     return currency;
 }
 
-std::string Deal::getStartDate() const {
+void Deal::setCurrency(const std::string &currency) {
+    Deal::currency = currency;
+}
+
+const std::string &Deal::getStartDate() const {
     return startDate;
 }
 
-std::string Deal::getEndDate() const {
+void Deal::setStartDate(const std::string &startDate) {
+    Deal::startDate = startDate;
+}
+
+const std::string &Deal::getEndDate() const {
     return endDate;
 }
 
-std::string Deal::getStatus() const {
+void Deal::setEndDate(const std::string &endDate) {
+    Deal::endDate = endDate;
+}
+
+const std::string &Deal::getStatus() const {
     return status;
+}
+
+void Deal::setStatus(const std::string &status) {
+    Deal::status = status;
+}
+
+void Deal::checkStatus() {
+
+    double facilitiesAmountRemaining = 0.0;
+
+    for(auto facility : facilities){
+        facilitiesAmountRemaining += facility.getAmount();
+    }
+
+    if( facilitiesAmountRemaining <= 0){
+        status = "terminated";
+    }
+}
+
+const std::vector<Facility> Deal::getFacilities() const {
+    return facilities;
+}
+
+void Deal::setFacilities(const std::vector<Facility> facilities) {
+    Deal::facilities = facilities;
 }

@@ -9,3 +9,11 @@ int Bank::getId() const {
 std::string Bank::getName() const {
     return name;
 }
+
+void Bank::setId(int id) {
+    Bank::id = id;
+}
+
+void Bank::setName(const std::string &name) {
+    Bank::name = name;
+}

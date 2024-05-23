@@ -13,3 +13,11 @@ int Borrower::getId() const {
 std::string Borrower::getName() const {
     return name;
 }
+
+void Borrower::setId(int id) {
+    Borrower::id = id;
+}
+
+void Borrower::setName(const std::string &name) {
+    Borrower::name = name;
+}
