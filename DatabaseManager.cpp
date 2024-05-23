@@ -332,7 +332,7 @@ Facility DatabaseManager::getFacilityById(const int facilityId) {
         N.commit();
         for (auto row : R) {
             lender_ids = this->getLendersIdForFacilityById(row["facility_id"].as<int>());
-            facilities.emplace_back(row["facility_id"].as<int>(), this->getDealById(row["deal_id"].as<int>()), row["start_date"].as<std::string>(), row["end_date"].as<std::string>(), row["amount"].as<double>(), row["currency"].as<std::string>(),
+            facilities.emplace_back(row["facility_id"].as<int>(), this->getDealInstanceById(row["deal_id"].as<int>()), row["start_date"].as<std::string>(), row["end_date"].as<std::string>(), row["amount"].as<double>(), row["currency"].as<std::string>(),
                                     DatabaseManager::getBanksInstancesByIds(
                                             lender_ids),row["interest_rate"].as<double>());
         }
@@ -364,7 +364,7 @@ std::vector<Facility> DatabaseManager::getAllFacilities() {
         N.commit();
         for (auto row : R) {
             lender_ids = this->getLendersIdForFacilityById(row["facility_id"].as<int>());
-            facilities.emplace_back(row["facility_id"].as<int>(), this->getDealById(row["deal_id"].as<int>()), row["start_date"].as<std::string>(), row["end_date"].as<std::string>(), row["amount"].as<double>(), row["currency"].as<std::string>(),
+            facilities.emplace_back(row["facility_id"].as<int>(), this->getDealInstanceById(row["deal_id"].as<int>()), row["start_date"].as<std::string>(), row["end_date"].as<std::string>(), row["amount"].as<double>(), row["currency"].as<std::string>(),
                                     DatabaseManager::getBanksInstancesByIds(
                                             lender_ids), row["interest_rate"].as<double>());
         }
@@ -500,9 +500,9 @@ void DatabaseManager::getAllFacilitesPerDeal() {
 
     std::vector<Facility> facilitiesPerDeal;
 
-    for(auto deal : deals){
+    for(auto& deal : deals){
         facilitiesPerDeal = {};
-        for(auto facility : facilities){
+        for(auto& facility : facilities){
             if(deal.getDealId() == facility.getDeal().getDealId()){
                 facilitiesPerDeal.push_back(facility);
             }

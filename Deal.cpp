@@ -97,10 +97,10 @@ void Deal::checkStatus() {
     }
 }
 
-const std::vector<Facility> Deal::getFacilities() const {
+const std::vector<Facility>& Deal::getFacilities() const {
     return facilities;
 }
 
-void Deal::setFacilities(const std::vector<Facility> facilities) {
-    Deal::facilities = facilities;
+void Deal::setFacilities(const std::vector<Facility>& facilities) {
+    this->facilities = facilities;
 }

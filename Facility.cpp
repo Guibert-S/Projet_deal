@@ -2,7 +2,7 @@
 #include "Deal.h"
 
 Facility::Facility(int facilityId, const Deal& deal, const std::string& startDate, const std::string& endDate, double amount, const std::string& currency, const std::vector<Bank>& lenders, double interestRate)
-        : facilityId(facilityId), deal(new Deal(deal)), startDate(startDate), endDate(endDate), amount(amount), currency(currency), lenders(lenders), interestRate(interestRate) {}
+        : facilityId(facilityId), deal(deal), startDate(startDate), endDate(endDate), amount(amount), currency(currency), lenders(lenders), interestRate(interestRate) {}
 
 int Facility::getFacilityId() const {
     return facilityId;
@@ -53,11 +53,11 @@ void Facility::setLenders(const std::vector<Bank>& lenders) {
 }
 
 const Deal& Facility::getDeal() const {
-    return *deal;
+    return deal;
 }
 
 void Facility::setDeal(const Deal& deal) {
-    *this->deal = deal;
+    Facility::deal = deal;
 }
 
 double Facility::getInterestRate() const {
@@ -73,5 +73,5 @@ void Facility::checkAmountToBeRepaid() {
 }
 
 void Facility::checkDealStatus() {
-    deal->checkStatus();
+    deal.checkStatus();
 }

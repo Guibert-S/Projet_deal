@@ -1,12 +1,10 @@
-//
-// Created by Sam on 20/05/2024.
-//
 #ifndef UNTITLED1_FACILITY_H
 #define UNTITLED1_FACILITY_H
 
 #include <string>
 #include <vector>
 #include "Lender.h"
+#include "Deal.h"
 
 // Forward declaration of Deal class
 class Deal;
@@ -45,7 +43,7 @@ public:
 
 private:
     int facilityId;
-    Deal* deal;  // Use a pointer to avoid circular dependency
+    Deal deal;
     std::string startDate;
     std::string endDate;
     double amount;

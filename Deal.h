@@ -13,7 +13,8 @@
 #include <vector>
 #include "Bank.h"
 #include "Borrower.h"
-#include "Facility.h"
+
+class Facility;
 
 class Deal {
 public:
@@ -61,9 +62,8 @@ public:
 
     void setStatus(const std::string &status);
 
-    const std::vector<Facility> getFacilities() const;
-
-    void setFacilities(const std::vector<Facility> facilities);
+    const std::vector<Facility>& getFacilities() const;
+    void setFacilities(const std::vector<Facility>& facilities);
 
 private:
     int dealId;
