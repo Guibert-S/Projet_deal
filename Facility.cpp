@@ -1,7 +1,7 @@
 #include "Facility.h"
 #include "Deal.h"
 
-Facility::Facility(int facilityId, const Deal& deal, const std::string& startDate, const std::string& endDate, double amount, const std::string& currency, const std::vector<Bank>& lenders, double interestRate)
+Facility::Facility(int facilityId, Deal* deal, const std::string& startDate, const std::string& endDate, double amount, const std::string& currency, const std::vector<Bank*>& lenders, double interestRate)
         : facilityId(facilityId), deal(deal), startDate(startDate), endDate(endDate), amount(amount), currency(currency), lenders(lenders), interestRate(interestRate) {}
 
 int Facility::getFacilityId() const {
@@ -44,19 +44,19 @@ void Facility::setCurrency(const std::string& currency) {
     Facility::currency = currency;
 }
 
-const std::vector<Bank>& Facility::getLenders() const {
+const std::vector<Bank*>& Facility::getLenders() const {
     return lenders;
 }
 
-void Facility::setLenders(const std::vector<Bank>& lenders) {
+void Facility::setLenders(const std::vector<Bank*>& lenders) {
     Facility::lenders = lenders;
 }
 
-const Deal& Facility::getDeal() const {
+const Deal* Facility::getDeal() const {
     return deal;
 }
 
-void Facility::setDeal(const Deal& deal) {
+void Facility::setDeal(Deal* deal) {
     Facility::deal = deal;
 }
 
@@ -73,5 +73,5 @@ void Facility::checkAmountToBeRepaid() {
 }
 
 void Facility::checkDealStatus() {
-    deal.checkStatus();
+    deal->checkStatus();
 }

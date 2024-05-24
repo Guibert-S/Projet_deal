@@ -13,14 +13,18 @@ DatabaseManager::DatabaseManager(const std::string& connectionString) : conn(con
     this->parts = this->getAllParts();
     this->portfolios = this->getAllPortfolios();
 }
-/**
-DatabaseManager::~DatabaseManager() {
-    conn.disconnect();
-}
-*/
-bool DatabaseManager::addBank(const int id,const std::string& name) {
-    try {
 
+DatabaseManager::~DatabaseManager() {
+    for (auto bank : banks) delete bank;
+    for (auto borrower : borrowers) delete borrower;
+    for (auto deal : deals) delete deal;
+    for (auto facility : facilities) delete facility;
+    for (auto part : parts) delete part;
+    for (auto portfolio : portfolios) delete portfolio;
+}
+
+bool DatabaseManager::addBank(const int id, const std::string& name) {
+    try {
         pqxx::work W(conn);
         conn.prepare("insert_bank", "INSERT INTO banks (bank_id, name) VALUES ($1, $2)");
         W.exec_prepared("insert_bank", id, name);
@@ -32,12 +36,11 @@ bool DatabaseManager::addBank(const int id,const std::string& name) {
     }
 }
 
-bool DatabaseManager::updateBank(const Bank bank) {
+bool DatabaseManager::updateBank(Bank* bank) {
     try {
-
         pqxx::work W(conn);
         conn.prepare("update_bank", "UPDATE banks SET name = $2 WHERE bank_id = $1");
-        W.exec_prepared("update_bank", bank.getId(), bank.getName());
+        W.exec_prepared("update_bank", bank->getId(), bank->getName());
         W.commit();
         return true;
     } catch (const std::exception& e) {
@@ -46,11 +49,11 @@ bool DatabaseManager::updateBank(const Bank bank) {
     }
 }
 
-bool DatabaseManager::insertBank(const Bank bank) {
+bool DatabaseManager::insertBank(Bank* bank) {
     try {
         pqxx::work W(conn);
         conn.prepare("insert_bank", "INSERT INTO banks (bank_id, name) VALUES ($1, $2)");
-        W.exec_prepared("insert_bank", bank.getId(), bank.getName());
+        W.exec_prepared("insert_bank", bank->getId(), bank->getName());
         W.commit();
         return true;
     } catch (const std::exception& e) {
@@ -59,17 +62,14 @@ bool DatabaseManager::insertBank(const Bank bank) {
     }
 }
 
-std::vector<Bank> DatabaseManager::getAllBanks() {
-    std::vector<Bank> banks;
-
+std::vector<Bank*> DatabaseManager::getAllBanks() {
+    std::vector<Bank*> banks;
     try {
         pqxx::nontransaction N(conn);
         pqxx::result R(N.exec("SELECT bank_id, name FROM banks"));
         N.commit();
         for (auto row : R) {
-
-
-            banks.emplace_back(row["bank_id"].as<int>(), row["name"].as<std::string>());
+            banks.push_back(new Bank(row["bank_id"].as<int>(), row["name"].as<std::string>()));
         }
     } catch (const std::exception& e) {
         std::cerr << "Exception: " << e.what() << std::endl;
@@ -77,41 +77,67 @@ std::vector<Bank> DatabaseManager::getAllBanks() {
     return banks;
 }
 
-Bank DatabaseManager::getBankById(const int bankId) {
-    std::vector<Bank> banks;
+Bank* DatabaseManager::getBankById(const int bankId) {
+    Bank* bank = nullptr;
     try {
         pqxx::nontransaction N(conn);
-        pqxx::result R(N.exec("SELECT bank_id, name FROM banks WHERE bank_id = "+N.quote(bankId)));
+        pqxx::result R(N.exec("SELECT bank_id, name FROM banks WHERE bank_id = " + N.quote(bankId)));
         N.commit();
-        for (auto row : R) {
-            banks.emplace_back(row["bank_id"].as<int>(), row["name"].as<std::string>());
+        if (!R.empty()) {
+            bank = new Bank(R[0]["bank_id"].as<int>(), R[0]["name"].as<std::string>());
         }
     } catch (const std::exception& e) {
         std::cerr << "Exception: " << e.what() << std::endl;
     }
-    return banks[0];
+    return bank;
 }
 
-Bank DatabaseManager::getBankByName(const std::string bankName) {
-    std::vector<Bank> banks;
+Bank* DatabaseManager::getBankByName(const std::string bankName) {
+    Bank* bank = nullptr;
     try {
         pqxx::nontransaction N(conn);
-        pqxx::result R(N.exec("SELECT bank_id, name FROM banks WHERE name = "+N.quote(bankName)));
+        pqxx::result R(N.exec("SELECT bank_id, name FROM banks WHERE name = " + N.quote(bankName)));
         N.commit();
-        for (auto row : R) {
-            banks.emplace_back(row["bank_id"].as<int>(), row["name"].as<std::string>());
+        if (!R.empty()) {
+            bank = new Bank(R[0]["bank_id"].as<int>(), R[0]["name"].as<std::string>());
         }
     } catch (const std::exception& e) {
         std::cerr << "Exception: " << e.what() << std::endl;
     }
-    return banks[0];
+    return bank;
 }
 
-//
+Bank* DatabaseManager::getBankInstanceById(const int id) {
+    for (const auto& bank : this->banks) {
+        if (bank->getId() == id) {
+            return bank;
+        }
+    }
+    return nullptr;
+}
 
-bool DatabaseManager::addBorrower(const int id,const std::string& name) {
+std::vector<Bank*> DatabaseManager::getBanksInstancesByIds(const std::vector<int> &bank_ids) {
+    std::vector<Bank*> result;
+    for (const auto& bank : this->banks) {
+        if (std::find(bank_ids.begin(), bank_ids.end(), bank->getId()) != bank_ids.end()) {
+            result.push_back(bank);
+        }
+    }
+    return result;
+}
+
+std::vector<Borrower*> DatabaseManager::getBorrowersInstancesByIds(const std::vector<int> &borrower_ids, const std::vector<Borrower*> borrowers) {
+    std::vector<Borrower*> result;
+    for (const auto& borrower : borrowers) {
+        if (std::find(borrower_ids.begin(), borrower_ids.end(), borrower->getId()) != borrower_ids.end()) {
+            result.push_back(borrower);
+        }
+    }
+    return result;
+}
+
+bool DatabaseManager::addBorrower(const int id, const std::string& name) {
     try {
-
         pqxx::work W(conn);
         conn.prepare("insert_borrower", "INSERT INTO borrowers (borrower_id, name) VALUES ($1, $2)");
         W.exec_prepared("insert_borrower", id, name);
@@ -123,12 +149,11 @@ bool DatabaseManager::addBorrower(const int id,const std::string& name) {
     }
 }
 
-bool DatabaseManager::updateBorrower(const Borrower borrower) {
+bool DatabaseManager::updateBorrower(Borrower* borrower) {
     try {
-
         pqxx::work W(conn);
         conn.prepare("update_borrower", "UPDATE borrowers SET name = $2 WHERE borrower_id = $1");
-        W.exec_prepared("update_borrower", borrower.getId(), borrower.getName());
+        W.exec_prepared("update_borrower", borrower->getId(), borrower->getName());
         W.commit();
         return true;
     } catch (const std::exception& e) {
@@ -137,14 +162,14 @@ bool DatabaseManager::updateBorrower(const Borrower borrower) {
     }
 }
 
-std::vector<Borrower> DatabaseManager::getAllBorrowers() {
-    std::vector<Borrower> borrowers;
+std::vector<Borrower*> DatabaseManager::getAllBorrowers() {
+    std::vector<Borrower*> borrowers;
     try {
         pqxx::nontransaction N(conn);
         pqxx::result R(N.exec("SELECT borrower_id, name FROM borrowers"));
         N.commit();
         for (auto row : R) {
-            borrowers.emplace_back(row["borrower_id"].as<int>(), row["name"].as<std::string>());
+            borrowers.push_back(new Borrower(row["borrower_id"].as<int>(), row["name"].as<std::string>()));
         }
     } catch (const std::exception& e) {
         std::cerr << "Exception: " << e.what() << std::endl;
@@ -152,78 +177,49 @@ std::vector<Borrower> DatabaseManager::getAllBorrowers() {
     return borrowers;
 }
 
-Borrower DatabaseManager::getBorrowerById(const int borrower_id) {
-    std::vector<Borrower> borrowers;
+Borrower* DatabaseManager::getBorrowerById(const int borrower_id) {
+    Borrower* borrower = nullptr;
     try {
         pqxx::nontransaction N(conn);
-        pqxx::result R(N.exec("SELECT borrower_id, name FROM borrowers WHERE borrower_id = "+N.quote(borrower_id)));
-        for (auto row : R) {
-            borrowers.emplace_back(row["borrower_id"].as<int>(), row["name"].as<std::string>());
+        pqxx::result R(N.exec("SELECT borrower_id, name FROM borrowers WHERE borrower_id = " + N.quote(borrower_id)));
+        if (!R.empty()) {
+            borrower = new Borrower(R[0]["borrower_id"].as<int>(), R[0]["name"].as<std::string>());
         }
     } catch (const std::exception& e) {
         std::cerr << "Exception: " << e.what() << std::endl;
     }
-    return borrowers[0];
+    return borrower;
 }
 
-Borrower DatabaseManager::getBorrowerByName(const std::string borrowerName) {
-    std::vector<Borrower> borrowers;
+Borrower* DatabaseManager::getBorrowerByName(const std::string borrowerName) {
+    Borrower* borrower = nullptr;
     try {
         pqxx::nontransaction N(conn);
-        pqxx::result R(N.exec("SELECT borrower_id, name FROM borrowers WHERE name = "+N.quote(borrowerName)));
+        pqxx::result R(N.exec("SELECT borrower_id, name FROM borrowers WHERE name = " + N.quote(borrowerName)));
         N.commit();
-        for (auto row : R) {
-            borrowers.emplace_back(row["borrower_id"].as<int>(), row["name"].as<std::string>());
+        if (!R.empty()) {
+            borrower = new Borrower(R[0]["borrower_id"].as<int>(), R[0]["name"].as<std::string>());
         }
     } catch (const std::exception& e) {
         std::cerr << "Exception: " << e.what() << std::endl;
     }
-    return borrowers[0];
+    return borrower;
 }
 
-Bank DatabaseManager::getBankInstanceById(const int id) {
-    for (const auto& bank : this->banks) {
-        if (bank.getId() == id) {
-            return bank;
-        }
-    }
-  // Si aucune banque avec cet ID n'est trouvée, retourner une valeur vide
-}
-
-std::vector<Bank> DatabaseManager::getBanksInstancesByIds(const std::vector<int> &bank_ids) {
-    std::vector<Bank> result;
-    for (const auto& bank : this->banks) {
-        if (std::find(bank_ids.begin(), bank_ids.end(), bank.getId()) != bank_ids.end()) {
-            result.push_back(bank);
-        }
-    }
-    return result;
-}
-
-std::vector<Borrower> DatabaseManager::getBorrowersInstancesByIds(const std::vector<int> &borrower_ids, const std::vector<Borrower> borrowers) {
-    std::vector<Borrower> result;
-    for (const auto& bank : borrowers) {
-        if (std::find(borrower_ids.begin(), borrower_ids.end(), bank.getId()) != borrower_ids.end()) {
-            result.push_back(bank);
-        }
-    }
-    return result;
-}
-
-
-Borrower DatabaseManager::getBorrowerInstanceById(const int id) {
+Borrower* DatabaseManager::getBorrowerInstanceById(const int id) {
     for (const auto& borrower : this->borrowers) {
-        if (borrower.getId() == id) {
+        if (borrower->getId() == id) {
             return borrower;
         }
-    }// Si aucune banque avec cet ID n'est trouvée, retourner une valeur vide
+    }
+    return nullptr;
 }
 
-std::vector<int> DatabaseManager::getLendersIdForDealById(const int dealId){
+std::vector<int> DatabaseManager::getLendersIdForDealById(const int dealId) {
     std::vector<int> ids;
     try {
         pqxx::nontransaction N(conn);
-        pqxx::result R(N.exec("SELECT lenders.lender_id FROM lenders JOIN public.banks b ON lenders.bank_id = b.bank_id WHERE lenders.lender_id IN (SELECT facility_lenders.lender_id FROM facility_lenders WHERE facility_lenders.facility_id IN (SELECT facility_id FROM facilities WHERE deal_id = "+N.quote(dealId)+"))"));
+        pqxx::result R(N.exec("SELECT lenders.lender_id FROM lenders JOIN public.banks b ON lenders.bank_id = b.bank_id WHERE lenders.lender_id IN (SELECT facility_lenders.lender_id FROM facility_lenders WHERE facility_lenders.facility_id IN (SELECT facility_id FROM facilities WHERE deal_id = " + N.quote(dealId) + "))"));
         N.commit();
         for (auto row : R) {
             ids.push_back(row["lender_id"].as<int>());
@@ -235,27 +231,28 @@ std::vector<int> DatabaseManager::getLendersIdForDealById(const int dealId){
     return ids;
 }
 
-Deal DatabaseManager::getDealById(const int dealId) {
-    std::vector<Deal> deals;
+Deal* DatabaseManager::getDealById(const int dealId) {
+    Deal* deal = nullptr;
     std::vector<int> lender_ids = DatabaseManager::getLendersIdForDealById(dealId);
     try {
         pqxx::nontransaction N(conn);
-        pqxx::result R(N.exec("SELECT * FROM deals WHERE deal_id = "+N.quote(dealId)));
+        pqxx::result R(N.exec("SELECT * FROM deals WHERE deal_id = " + N.quote(dealId)));
         N.commit();
-        for (auto row : R) {
-            deals.emplace_back(row["deal_id"].as<int>(), row["contract_number"].as<std::string>(),
-                               DatabaseManager::getBankInstanceById(
-                                       row["agent_id"].as<int>()), DatabaseManager::getBanksInstancesByIds(
-                            lender_ids), DatabaseManager::getBorrowerInstanceById(row["borrower_id"].as<int>()), row["project_amount"].as<double>(), row["currency"].as<std::string>(), row["start_date"].as<std::string>(), row["end_date"].as<std::string>(), row["status"].as<std::string>()) ;
+        if (!R.empty()) {
+            deal = new Deal(R[0]["deal_id"].as<int>(), R[0]["contract_number"].as<std::string>(),
+                            DatabaseManager::getBankInstanceById(R[0]["agent_id"].as<int>()), DatabaseManager::getBanksInstancesByIds(lender_ids),
+                            DatabaseManager::getBorrowerInstanceById(R[0]["borrower_id"].as<int>()), R[0]["project_amount"].as<double>(),
+                            R[0]["currency"].as<std::string>(), R[0]["start_date"].as<std::string>(), R[0]["end_date"].as<std::string>(),
+                            R[0]["status"].as<std::string>());
         }
     } catch (const std::exception& e) {
         std::cerr << "Exception: " << e.what() << std::endl;
     }
-    return deals[0];
+    return deal;
 }
 
-std::vector<Deal> DatabaseManager::getAllDeals() {
-    std::vector<Deal> deals;
+std::vector<Deal*> DatabaseManager::getAllDeals() {
+    std::vector<Deal*> deals;
     std::vector<int> lender_ids;
     try {
         pqxx::nontransaction N(conn);
@@ -263,10 +260,11 @@ std::vector<Deal> DatabaseManager::getAllDeals() {
         N.commit();
         for (auto row : R) {
             lender_ids = DatabaseManager::getLendersIdForDealById(row["deal_id"].as<int>());
-            deals.emplace_back(row["deal_id"].as<int>(), row["contract_number"].as<std::string>(),
-                               DatabaseManager::getBankInstanceById(
-                                       row["agent_id"].as<int>()), DatabaseManager::getBanksInstancesByIds(
-                            lender_ids), DatabaseManager::getBorrowerInstanceById(row["borrower_id"].as<int>()), row["project_amount"].as<double>(), row["currency"].as<std::string>(), row["start_date"].as<std::string>(), row["end_date"].as<std::string>(), row["status"].as<std::string>()) ;
+            deals.push_back(new Deal(row["deal_id"].as<int>(), row["contract_number"].as<std::string>(),
+                                     DatabaseManager::getBankInstanceById(row["agent_id"].as<int>()), DatabaseManager::getBanksInstancesByIds(lender_ids),
+                                     DatabaseManager::getBorrowerInstanceById(row["borrower_id"].as<int>()), row["project_amount"].as<double>(),
+                                     row["currency"].as<std::string>(), row["start_date"].as<std::string>(), row["end_date"].as<std::string>(),
+                                     row["status"].as<std::string>()));
         }
     } catch (const std::exception& e) {
         std::cerr << "Exception: " << e.what() << std::endl;
@@ -274,11 +272,11 @@ std::vector<Deal> DatabaseManager::getAllDeals() {
     return deals;
 }
 
-bool DatabaseManager::updateDeal(const Deal deal) {
+bool DatabaseManager::updateDeal(Deal* deal) {
     try {
         pqxx::work W(conn);
         conn.prepare("update_deal", "UPDATE deals SET contract_number = $2, agent_id = $3, borrower_id = $4, project_amount = $5, currency = $6, start_date = $7, end_date = $8, status = $9 WHERE deal_id = $1");
-        W.exec_prepared("update_deal", deal.getDealId(), deal.getContractNumber(), deal.getAgent().getId(), deal.getBorrower().getId(), deal.getAmount(), deal.getCurrency(), deal.getStartDate(), deal.getEndDate(), deal.getStatus());
+        W.exec_prepared("update_deal", deal->getDealId(), deal->getContractNumber(), deal->getAgent()->getId(), deal->getBorrower()->getId(), deal->getAmount(), deal->getCurrency(), deal->getStartDate(), deal->getEndDate(), deal->getStatus());
         W.commit();
         return true;
     } catch (const std::exception& e) {
@@ -287,11 +285,11 @@ bool DatabaseManager::updateDeal(const Deal deal) {
     }
 }
 
-bool DatabaseManager::addDeal(const Deal deal) {
+bool DatabaseManager::addDeal(Deal* deal) {
     try {
         pqxx::work W(conn);
         conn.prepare("insert_deal", "INSERT INTO deals (deal_id, contract_number, agent_id, borrower_id, project_amount, currency, start_date, end_date, status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)");
-        W.exec_prepared("insert_deal", deal.getDealId(), deal.getContractNumber(), deal.getAgent().getId(), deal.getBorrower().getId(), deal.getAmount(), deal.getCurrency(), deal.getStartDate(), deal.getEndDate(), deal.getStatus());
+        W.exec_prepared("insert_deal", deal->getDealId(), deal->getContractNumber(), deal->getAgent()->getId(), deal->getBorrower()->getId(), deal->getAmount(), deal->getCurrency(), deal->getStartDate(), deal->getEndDate(), deal->getStatus());
         W.commit();
         return true;
     } catch (const std::exception& e) {
@@ -300,19 +298,20 @@ bool DatabaseManager::addDeal(const Deal deal) {
     }
 }
 
-Deal DatabaseManager::getDealInstanceById(const int id) {
+Deal* DatabaseManager::getDealInstanceById(const int id) {
     for (const auto& deal : this->deals) {
-        if (deal.getDealId() == id) {
+        if (deal->getDealId() == id) {
             return deal;
         }
-    }// Si aucune banque avec cet ID n'est trouvée, retourner une valeur vide
+    }
+    return nullptr;
 }
 
-std::vector<int> DatabaseManager::getLendersIdForFacilityById(const int facilityId){
+std::vector<int> DatabaseManager::getLendersIdForFacilityById(const int facilityId) {
     std::vector<int> ids;
     try {
         pqxx::nontransaction N(conn);
-        pqxx::result R(N.exec("SELECT lender_id FROM facility_lenders WHERE facility_id = " +N.quote(facilityId)));
+        pqxx::result R(N.exec("SELECT lender_id FROM facility_lenders WHERE facility_id = " + N.quote(facilityId)));
         N.commit();
         for (auto row : R) {
             ids.push_back(row["lender_id"].as<int>());
@@ -324,30 +323,29 @@ std::vector<int> DatabaseManager::getLendersIdForFacilityById(const int facility
     return ids;
 }
 
-Facility DatabaseManager::getFacilityById(const int facilityId) {
-    std::vector<Facility> facilities;
+Facility* DatabaseManager::getFacilityById(const int facilityId) {
+    Facility* facility = nullptr;
     std::vector<int> lender_ids;
     try {
         pqxx::nontransaction N(conn);
-        pqxx::result R(N.exec("SELECT * FROM facilities WHERE facility_id = "+N.quote(facilityId)));
+        pqxx::result R(N.exec("SELECT * FROM facilities WHERE facility_id = " + N.quote(facilityId)));
         N.commit();
-        for (auto row : R) {
-            lender_ids = this->getLendersIdForFacilityById(row["facility_id"].as<int>());
-            facilities.emplace_back(row["facility_id"].as<int>(), this->getDealInstanceById(row["deal_id"].as<int>()), row["start_date"].as<std::string>(), row["end_date"].as<std::string>(), row["amount"].as<double>(), row["currency"].as<std::string>(),
-                                    DatabaseManager::getBanksInstancesByIds(
-                                            lender_ids),row["interest_rate"].as<double>());
+        if (!R.empty()) {
+            lender_ids = this->getLendersIdForFacilityById(R[0]["facility_id"].as<int>());
+            facility = new Facility(R[0]["facility_id"].as<int>(), this->getDealInstanceById(R[0]["deal_id"].as<int>()), R[0]["start_date"].as<std::string>(), R[0]["end_date"].as<std::string>(), R[0]["amount"].as<double>(), R[0]["currency"].as<std::string>(),
+                                    DatabaseManager::getBanksInstancesByIds(lender_ids), R[0]["interest_rate"].as<double>());
         }
     } catch (const std::exception& e) {
         std::cerr << "Exception: " << e.what() << std::endl;
     }
-    return facilities[0];
+    return facility;
 }
 
-bool DatabaseManager::updateFacility(const Facility facility) {
+bool DatabaseManager::updateFacility(Facility* facility) {
     try {
         pqxx::work W(conn);
-        conn.prepare("update_facility", "UPDATE facilities SET deal_id = $2, start_date = $3, end_date = $4, amount = $5, currency = $6, interest_rate = $7 WHERE deal_id = $1");
-        W.exec_prepared("update_facility", facility.getFacilityId(), facility.getDeal().getDealId(), facility.getStartDate(), facility.getEndDate(), facility.getAmount(), facility.getCurrency());
+        conn.prepare("update_facility", "UPDATE facilities SET deal_id = $2, start_date = $3, end_date = $4, amount = $5, currency = $6, interest_rate = $7 WHERE facility_id = $1");
+        W.exec_prepared("update_facility", facility->getFacilityId(), facility->getDeal()->getDealId(), facility->getStartDate(), facility->getEndDate(), facility->getAmount(), facility->getCurrency(), facility->getInterestRate());
         W.commit();
         return true;
     } catch (const std::exception& e) {
@@ -356,8 +354,8 @@ bool DatabaseManager::updateFacility(const Facility facility) {
     }
 }
 
-std::vector<Facility> DatabaseManager::getAllFacilities() {
-    std::vector<Facility> facilities;
+std::vector<Facility*> DatabaseManager::getAllFacilities() {
+    std::vector<Facility*> facilities;
     std::vector<int> lender_ids;
     try {
         pqxx::nontransaction N(conn);
@@ -365,9 +363,8 @@ std::vector<Facility> DatabaseManager::getAllFacilities() {
         N.commit();
         for (auto row : R) {
             lender_ids = this->getLendersIdForFacilityById(row["facility_id"].as<int>());
-            facilities.emplace_back(row["facility_id"].as<int>(), this->getDealInstanceById(row["deal_id"].as<int>()), row["start_date"].as<std::string>(), row["end_date"].as<std::string>(), row["amount"].as<double>(), row["currency"].as<std::string>(),
-                                    DatabaseManager::getBanksInstancesByIds(
-                                            lender_ids), row["interest_rate"].as<double>());
+            facilities.push_back(new Facility(row["facility_id"].as<int>(), this->getDealInstanceById(row["deal_id"].as<int>()), row["start_date"].as<std::string>(), row["end_date"].as<std::string>(), row["amount"].as<double>(), row["currency"].as<std::string>(),
+                                              DatabaseManager::getBanksInstancesByIds(lender_ids), row["interest_rate"].as<double>()));
         }
     } catch (const std::exception& e) {
         std::cerr << "Exception: " << e.what() << std::endl;
@@ -375,51 +372,38 @@ std::vector<Facility> DatabaseManager::getAllFacilities() {
     return facilities;
 }
 
-Facility DatabaseManager::getFacilityInstanceById(const int id) {
+Facility* DatabaseManager::getFacilityInstanceById(const int id) {
     for (const auto& facility : this->facilities) {
-        if (facility.getFacilityId() == id) {
+        if (facility->getFacilityId() == id) {
             return facility;
         }
-    }// Si aucune banque avec cet ID n'est trouvée, retourner une valeur vide
-}
-
-/**
-std::vector<Facility> DatabaseManager::getFacilitiesInstancesByIds(const std::vector<Borrower> facility_ids) {
-    std::vector<Facility> result;
-    for (const auto& facility : this->facilities) {
-        if (std::find(facility_ids.begin(), facility_ids.end(), facility.getFacilityId()) != facility_ids.end()) {
-            result.push_back(facility);
-        }
     }
-    return result;
+    return nullptr;
 }
-*/
 
-Part DatabaseManager::getPartById(const int partId) {
-    std::vector<Part> parts;
+Part* DatabaseManager::getPartById(const int partId) {
+    Part* part = nullptr;
     try {
         pqxx::nontransaction N(conn);
-        pqxx::result R(N.exec("SELECT * FROM parts WHERE part_id = "+N.quote(partId)));
+        pqxx::result R(N.exec("SELECT * FROM parts WHERE part_id = " + N.quote(partId)));
         N.commit();
-        for (auto row : R) {
-            parts.emplace_back(row["part_id"].as<int>(), DatabaseManager::getFacilityInstanceById(
-                                       row["facility_id"].as<int>()), row["amount_repaid"].as<double>(), row["repayment_date"].as<std::string>());
+        if (!R.empty()) {
+            part = new Part(R[0]["part_id"].as<int>(), this->getFacilityInstanceById(R[0]["facility_id"].as<int>()), R[0]["amount_repaid"].as<double>(), R[0]["repayment_date"].as<std::string>());
         }
     } catch (const std::exception& e) {
         std::cerr << "Exception: " << e.what() << std::endl;
     }
-    return parts[0];
+    return part;
 }
 
-std::vector<Part> DatabaseManager::getAllParts() {
-    std::vector<Part> parts;
+std::vector<Part*> DatabaseManager::getAllParts() {
+    std::vector<Part*> parts;
     try {
         pqxx::nontransaction N(conn);
         pqxx::result R(N.exec("SELECT * FROM parts"));
         N.commit();
         for (auto row : R) {
-            parts.emplace_back(row["part_id"].as<int>(), DatabaseManager::getFacilityInstanceById(
-                    row["facility_id"].as<int>()), row["amount_repaid"].as<double>(), row["repayment_date"].as<std::string>());
+            parts.push_back(new Part(row["part_id"].as<int>(), this->getFacilityInstanceById(row["facility_id"].as<int>()), row["amount_repaid"].as<double>(), row["repayment_date"].as<std::string>()));
         }
     } catch (const std::exception& e) {
         std::cerr << "Exception: " << e.what() << std::endl;
@@ -427,11 +411,11 @@ std::vector<Part> DatabaseManager::getAllParts() {
     return parts;
 }
 
-bool DatabaseManager::updatePart(const Part part) {
+bool DatabaseManager::updatePart(Part* part) {
     try {
         pqxx::work W(conn);
-        conn.prepare("update_facility", "UPDATE parts SET facility_id = $2, amount_repaid = $3, repayment_date = $4 WHERE part_id = $1");
-        W.exec_prepared("update_facility", part.getPartId(), part.getFacility().getFacilityId(), part.getAmountRepaid(), part.getRepaymentDate());
+        conn.prepare("update_part", "UPDATE parts SET facility_id = $2, amount_repaid = $3, repayment_date = $4 WHERE part_id = $1");
+        W.exec_prepared("update_part", part->getPartId(), part->getFacility()->getFacilityId(), part->getAmountRepaid(), part->getRepaymentDate());
         W.commit();
         return true;
     } catch (const std::exception& e) {
@@ -440,30 +424,30 @@ bool DatabaseManager::updatePart(const Part part) {
     }
 }
 
-Part DatabaseManager::getPartInstanceById(const int id) {
-    for (const auto& part : this->parts) {
-        if (part.getPartId() == id) {
+Part * DatabaseManager::getPartInstanceById(const int id) {
+    for (auto& part : this->parts) {
+        if (part->getPartId() == id) {
             return part;
         }
     }
-    // Si aucune banque avec cet ID n'est trouvée, retourner une valeur vide
+    return nullptr;
 }
 
-std::vector<Part> DatabaseManager::getPartsInstancesByIds(const std::vector<int> part_ids) {
-    std::vector<Part> result;
+std::vector<Part*> DatabaseManager::getPartsInstancesByIds(const std::vector<int> part_ids) {
+    std::vector<Part*> result;
     for (const auto& part : this->parts) {
-        if (std::find(part_ids.begin(), part_ids.end(), part.getPartId()) != part_ids.end()) {
+        if (std::find(part_ids.begin(), part_ids.end(), part->getPartId()) != part_ids.end()) {
             result.push_back(part);
         }
     }
     return result;
 }
 
-std::vector<Part> DatabaseManager::getPartsOfPortfolioById(const int portfolioId){
+std::vector<Part*> DatabaseManager::getPartsOfPortfolioById(const int portfolioId) {
     std::vector<int> partIds;
     try {
         pqxx::nontransaction N(conn);
-        pqxx::result R(N.exec("SELECT part_id FROM portfolio_positions WHERE portfolio_id = " +N.quote(portfolioId)));
+        pqxx::result R(N.exec("SELECT part_id FROM portfolio_positions WHERE portfolio_id = " + N.quote(portfolioId)));
         N.commit();
         for (auto row : R) {
             partIds.push_back(row["part_id"].as<int>());
@@ -474,33 +458,42 @@ std::vector<Part> DatabaseManager::getPartsOfPortfolioById(const int portfolioId
     return DatabaseManager::getPartsInstancesByIds(partIds);
 }
 
-Portfolio DatabaseManager::getPortfolioById(const int portfolioId) {
-    std::vector<Portfolio> portfolios;
-    std::vector<Part> partsOfPortfolio;
+Portfolio* DatabaseManager::getPortfolioById(const int portfolioId) {
+    Portfolio* portfolio = nullptr;
+    std::vector<Part*> partsOfPortfolio;
     try {
         pqxx::nontransaction N(conn);
-        pqxx::result R(N.exec("SELECT * FROM portfolios WHERE portfolio_id = "+N.quote(portfolioId)));
+        pqxx::result R(N.exec("SELECT * FROM portfolios WHERE portfolio_id = " + N.quote(portfolioId)));
         N.commit();
-        for (auto row : R) {
-            partsOfPortfolio = DatabaseManager::getPartsOfPortfolioById(row["portfolio_id"].as<int>());
-            portfolios.emplace_back(row["portfolio_id"].as<int>(), DatabaseManager::getBankInstanceById(row["owner_id"].as<int>()),row["description"].as<std::string>(), partsOfPortfolio);
+        if (!R.empty()) {
+            partsOfPortfolio = DatabaseManager::getPartsOfPortfolioById(R[0]["portfolio_id"].as<int>());
+            portfolio = new Portfolio(R[0]["portfolio_id"].as<int>(), DatabaseManager::getBankInstanceById(R[0]["owner_id"].as<int>()), R[0]["description"].as<std::string>(), partsOfPortfolio);
         }
     } catch (const std::exception& e) {
         std::cerr << "Exception: " << e.what() << std::endl;
     }
-    return portfolios[0];
+    return portfolio;
 }
 
-std::vector<Portfolio> DatabaseManager::getAllPortfolios() {
-    std::vector<Portfolio> portfolios;
-    std::vector<Part> partsOfPortfolio;
+Portfolio* DatabaseManager::getPortoflioInstanceById(const int id) {
+    for (const auto& portfolio : this->portfolios) {
+        if (portfolio->getPortfolioId() == id) {
+            return portfolio;
+        }
+    }
+    return nullptr;
+}
+
+std::vector<Portfolio*> DatabaseManager::getAllPortfolios() {
+    std::vector<Portfolio*> portfolios;
+    std::vector<Part*> partsOfPortfolio;
     try {
         pqxx::nontransaction N(conn);
         pqxx::result R(N.exec("SELECT * FROM portfolios"));
         N.commit();
         for (auto row : R) {
             partsOfPortfolio = DatabaseManager::getPartsOfPortfolioById(row["portfolio_id"].as<int>());
-            portfolios.emplace_back(row["portfolio_id"].as<int>(), DatabaseManager::getBankInstanceById(row["owner_id"].as<int>()),row["description"].as<std::string>(), partsOfPortfolio);
+            portfolios.push_back(new Portfolio(row["portfolio_id"].as<int>(), DatabaseManager::getBankInstanceById(row["owner_id"].as<int>()), row["description"].as<std::string>(), partsOfPortfolio));
         }
     } catch (const std::exception& e) {
         std::cerr << "Exception: " << e.what() << std::endl;
@@ -508,47 +501,39 @@ std::vector<Portfolio> DatabaseManager::getAllPortfolios() {
     return portfolios;
 }
 
-
-DatabaseManager::~DatabaseManager() {
-
-}
-
 void DatabaseManager::getAllFacilitesPerDeal() {
-
-    std::vector<Facility> facilitiesPerDeal;
-
-    for(auto& deal : deals){
-        facilitiesPerDeal = {};
-        for(auto& facility : facilities){
-            if(deal.getDealId() == facility.getDeal().getDealId()){
+    std::vector<Facility*> facilitiesPerDeal;
+    for (auto& deal : deals) {
+        facilitiesPerDeal.clear();
+        for (auto& facility : facilities) {
+            if (deal->getDealId() == facility->getDeal()->getDealId()) {
                 facilitiesPerDeal.push_back(facility);
             }
-            deal.setFacilities(facilitiesPerDeal);
         }
+        deal->setFacilities(facilitiesPerDeal);
     }
-
 }
 
-const std::vector<Bank> &DatabaseManager::getBanks() const {
+std::vector<Bank*>& DatabaseManager::getBanks() {
     return banks;
 }
 
-const std::vector<Borrower> &DatabaseManager::getBorrowers() const {
+std::vector<Borrower*>& DatabaseManager::getBorrowers() {
     return borrowers;
 }
 
-const std::vector<Deal> &DatabaseManager::getDeals() const {
+std::vector<Deal*>& DatabaseManager::getDeals() {
     return deals;
 }
 
-const std::vector<Facility> &DatabaseManager::getFacilities() const {
+std::vector<Facility*>& DatabaseManager::getFacilities() {
     return facilities;
 }
 
-const std::vector<Part> &DatabaseManager::getParts() const {
+std::vector<Part*>& DatabaseManager::getParts() {
     return parts;
 }
 
-const std::vector<Portfolio> &DatabaseManager::getPortfolios() const {
+std::vector<Portfolio*>& DatabaseManager::getPortfolios() {
     return portfolios;
 }

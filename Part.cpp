@@ -1,9 +1,8 @@
-
 #include <sstream>
 #include <iomanip>
 #include "Part.h"
 
-Part::Part(int partId, Facility facility, double amountRepaid, std::string repaymentDate)
+Part::Part(int partId, Facility* facility, double amountRepaid, std::string repaymentDate)
         : partId(partId), facility(facility), amountRepaid(amountRepaid), repaymentDate(repaymentDate) {}
 
 int Part::getPartId() const {
@@ -14,11 +13,11 @@ void Part::setPartId(int partId) {
     Part::partId = partId;
 }
 
-const Facility &Part::getFacility() const {
+const Facility* Part::getFacility() const {
     return facility;
 }
 
-void Part::setFacility(const Facility &facility) {
+void Part::setFacility(Facility* facility) {
     Part::facility = facility;
 }
 
@@ -30,29 +29,28 @@ void Part::setAmountRepaid(double amountRepaid) {
     Part::amountRepaid = amountRepaid;
 }
 
-const std::string &Part::getRepaymentDate() const {
+const std::string& Part::getRepaymentDate() const {
     return repaymentDate;
 }
 
-void Part::setRepaymentDate(const std::string &repaymentDate) {
+void Part::setRepaymentDate(const std::string& repaymentDate) {
     Part::repaymentDate = repaymentDate;
 }
 
-double Part::computeInterestPayment(){
-    double dailyRate = this->facility.getInterestRate()/365.0;
+double Part::computeInterestPayment() {
+    double dailyRate = this->facility->getInterestRate() / 365.0;
 
-    int days = Part::daysBetweenDates(facility.getStartDate(),facility.getEndDate());
+    int days = Part::daysBetweenDates(facility->getStartDate(), facility->getEndDate());
 
-    return this->facility.getAmount() * dailyRate * days;
+    return this->facility->getAmount() * dailyRate * days;
 }
 
-void Part::receivePayment(){
-    double amountReceived = facility.getAmount() + computeInterestPayment();
+void Part::receivePayment() {
+    double amountReceived = facility->getAmount() + computeInterestPayment();
     amountRepaid = amountReceived;
-    facility.setAmount(0.0);
-    facility.checkDealStatus();
+    facility->setAmount(0.0);
+    facility->checkDealStatus();
 }
-
 
 int Part::daysBetweenDates(const std::string& startDateStr, const std::string& endDateStr) {
     std::tm startDate = Part::parseDate(startDateStr);

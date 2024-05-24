@@ -12,7 +12,6 @@ add_executable(connect main.cpp
         Facility.cpp
         Part.cpp
         Portfolio.cpp
-        Lender.cpp
         Bank.cpp
         Borrower.cpp)
 

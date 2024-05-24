@@ -1,12 +1,5 @@
-//
-// Created by Sam on 20/05/2024.
-//
-
 #ifndef UNTITLED1_PORTFOLIO_H
 #define UNTITLED1_PORTFOLIO_H
-
-#ifndef PORTFOLIO_H
-#define PORTFOLIO_H
 
 #include <string>
 #include <vector>
@@ -14,22 +7,21 @@
 
 class Portfolio {
 public:
-    Portfolio(int portfolioId, Bank owner, const std::string description, std::vector<Part> parts);
+    Portfolio(int portfolioId, Bank* owner, const std::string& description, std::vector<Part*> parts);
     int getPortfolioId() const;
-    Bank getOwner() const;
+    Bank* getOwner() const;
     std::string getDescription() const;
-    void addPart(Part part);
-    std::vector<Part> getParts() const;
+    void addPart(Part* part);
+    std::vector<Part*> getParts() const;
+    double getPortfolioValue();
 
 private:
     int portfolioId;
-    Bank owner;
+    Bank* owner;
     std::string description;
-    std::vector<Part> parts;
+    std::vector<Part*> parts;
+
+
 };
 
-#endif
-
-
-
-#endif //UNTITLED1_PORTFOLIO_H
+#endif // UNTITLED1_PORTFOLIO_H
