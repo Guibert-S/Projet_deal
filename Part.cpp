@@ -47,9 +47,24 @@ double Part::computeInterestPayment() {
 
 void Part::receivePayment() {
     double amountReceived = facility->getAmount() + computeInterestPayment();
-    amountRepaid = amountReceived;
-    facility->setAmount(0.0);
-    facility->checkDealStatus();
+    // Only modify when there is no money left in the facility
+    if( facility->getAmount() >= 0.01) {
+        amountRepaid = amountReceived;
+        facility->setAmount(0.0);
+        facility->checkDealStatus();
+        // Get current time
+        std::time_t t = std::time(nullptr);
+        std::tm* now = std::localtime(&t);
+
+        // Create a string stream to format the date
+        std::ostringstream oss;
+        oss << std::setw(2) << std::setfill('0') << (now->tm_mon + 1) << '-'
+            << std::setw(2) << std::setfill('0') << now->tm_mday << '-'
+            << (now->tm_year + 1900);
+
+        // Return the formatted date as a string
+        this->setRepaymentDate(oss.str());
+    }
 }
 
 int Part::daysBetweenDates(const std::string& startDateStr, const std::string& endDateStr) {

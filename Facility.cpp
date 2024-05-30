@@ -68,10 +68,6 @@ void Facility::setInterestRate(double interestRate) {
     Facility::interestRate = interestRate;
 }
 
-void Facility::checkAmountToBeRepaid() {
-    // Implementation
-}
-
 void Facility::checkDealStatus() {
     deal->checkStatus();
 }

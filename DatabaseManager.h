@@ -16,7 +16,7 @@ public:
     ~DatabaseManager();
 
     // Methods to handle banks
-    bool addBank(const int id, const std::string& name);
+    bool addBank(Bank *bank);
     bool updateBank(Bank* bank);
     std::vector<Bank*> getAllBanks();
     Bank* getBankById(const int id);
@@ -25,7 +25,7 @@ public:
     Bank* getBankInstanceById(const int id);
 
     // Methods to handle borrowers
-    bool addBorrower(const int id, const std::string& name);
+    bool addBorrower(Borrower *borrower);
     bool updateBorrower(Borrower* borrower);
     std::vector<Borrower*> getAllBorrowers();
     Borrower* getBorrowerById(const int id);
@@ -41,12 +41,16 @@ public:
     Deal* getDealInstanceById(const int id);
     std::vector<int> getLendersIdForDealById(const int dealId);
 
+
+
+
     // Methods to handle facilities
     Facility* getFacilityById(const int facilityId);
     bool updateFacility(Facility* facility);
     std::vector<Facility*> getAllFacilities();
     std::vector<int> getLendersIdForFacilityById(const int facilityId);
     Facility* getFacilityInstanceById(const int id);
+    bool addFacility(Facility *facility);
 
     // Methods to handle parts
     std::vector<Part*> getAllParts();
@@ -76,12 +80,13 @@ private:
     std::vector<Part*> parts;
     std::vector<Portfolio*> portfolios;
 
-    bool insertBank(Bank* bank);
-
     void getAllFacilitesPerDeal();
 
 
     Portfolio *getPortoflioInstanceById(const int id);
+
+
+
 };
 
 #endif //UNTITLED1_DATABASEMANAGER_H

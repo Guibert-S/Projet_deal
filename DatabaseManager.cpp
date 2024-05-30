@@ -23,12 +23,17 @@ DatabaseManager::~DatabaseManager() {
     for (auto portfolio : portfolios) delete portfolio;
 }
 
-bool DatabaseManager::addBank(const int id, const std::string& name) {
+bool DatabaseManager::addBank(Bank *bank) {
     try {
         pqxx::work W(conn);
         conn.prepare("insert_bank", "INSERT INTO banks (bank_id, name) VALUES ($1, $2)");
-        W.exec_prepared("insert_bank", id, name);
+        W.exec_prepared("insert_bank", bank->getId(), bank->getName());
+        W.exec("DEALLOCATE " + conn.esc("insert_bank"));
+        conn.prepare("insert_deal_lenders", "INSERT INTO lenders (lender_id, bank_id) VALUES ($1, $2)");
+        W.exec_prepared("insert_deal_lenders", bank->getId(), bank->getId() );
+        W.exec("DEALLOCATE " + conn.esc("insert_deal_lenders"));
         W.commit();
+        this->getBanks().push_back(bank);
         return true;
     } catch (const std::exception& e) {
         std::cerr << "Exception: " << e.what() << std::endl;
@@ -41,6 +46,7 @@ bool DatabaseManager::updateBank(Bank* bank) {
         pqxx::work W(conn);
         conn.prepare("update_bank", "UPDATE banks SET name = $2 WHERE bank_id = $1");
         W.exec_prepared("update_bank", bank->getId(), bank->getName());
+        W.exec("DEALLOCATE " + conn.esc("update_bank"));
         W.commit();
         return true;
     } catch (const std::exception& e) {
@@ -49,18 +55,6 @@ bool DatabaseManager::updateBank(Bank* bank) {
     }
 }
 
-bool DatabaseManager::insertBank(Bank* bank) {
-    try {
-        pqxx::work W(conn);
-        conn.prepare("insert_bank", "INSERT INTO banks (bank_id, name) VALUES ($1, $2)");
-        W.exec_prepared("insert_bank", bank->getId(), bank->getName());
-        W.commit();
-        return true;
-    } catch (const std::exception& e) {
-        std::cerr << "Exception: " << e.what() << std::endl;
-        return false;
-    }
-}
 
 std::vector<Bank*> DatabaseManager::getAllBanks() {
     std::vector<Bank*> banks;
@@ -136,12 +130,14 @@ std::vector<Borrower*> DatabaseManager::getBorrowersInstancesByIds(const std::ve
     return result;
 }
 
-bool DatabaseManager::addBorrower(const int id, const std::string& name) {
+bool DatabaseManager::addBorrower(Borrower *borrower) {
     try {
         pqxx::work W(conn);
         conn.prepare("insert_borrower", "INSERT INTO borrowers (borrower_id, name) VALUES ($1, $2)");
-        W.exec_prepared("insert_borrower", id, name);
+        W.exec_prepared("insert_borrower", borrower->getId(), borrower->getName());
+        W.exec("DEALLOCATE " + conn.esc("insert_borrower"));
         W.commit();
+        this->getBorrowers().push_back(borrower);
         return true;
     } catch (const std::exception& e) {
         std::cerr << "Exception: " << e.what() << std::endl;
@@ -154,6 +150,7 @@ bool DatabaseManager::updateBorrower(Borrower* borrower) {
         pqxx::work W(conn);
         conn.prepare("update_borrower", "UPDATE borrowers SET name = $2 WHERE borrower_id = $1");
         W.exec_prepared("update_borrower", borrower->getId(), borrower->getName());
+        W.exec("DEALLOCATE " + conn.esc("update_borrower"));
         W.commit();
         return true;
     } catch (const std::exception& e) {
@@ -223,7 +220,6 @@ std::vector<int> DatabaseManager::getLendersIdForDealById(const int dealId) {
         N.commit();
         for (auto row : R) {
             ids.push_back(row["lender_id"].as<int>());
-            std::cout << row["lender_id"].as<int>() << std::endl;
         }
     } catch (const std::exception& e) {
         std::cerr << "Exception: " << e.what() << std::endl;
@@ -277,6 +273,7 @@ bool DatabaseManager::updateDeal(Deal* deal) {
         pqxx::work W(conn);
         conn.prepare("update_deal", "UPDATE deals SET contract_number = $2, agent_id = $3, borrower_id = $4, project_amount = $5, currency = $6, start_date = $7, end_date = $8, status = $9 WHERE deal_id = $1");
         W.exec_prepared("update_deal", deal->getDealId(), deal->getContractNumber(), deal->getAgent()->getId(), deal->getBorrower()->getId(), deal->getAmount(), deal->getCurrency(), deal->getStartDate(), deal->getEndDate(), deal->getStatus());
+        W.exec("DEALLOCATE " + conn.esc("update_deal"));
         W.commit();
         return true;
     } catch (const std::exception& e) {
@@ -290,6 +287,7 @@ bool DatabaseManager::addDeal(Deal* deal) {
         pqxx::work W(conn);
         conn.prepare("insert_deal", "INSERT INTO deals (deal_id, contract_number, agent_id, borrower_id, project_amount, currency, start_date, end_date, status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)");
         W.exec_prepared("insert_deal", deal->getDealId(), deal->getContractNumber(), deal->getAgent()->getId(), deal->getBorrower()->getId(), deal->getAmount(), deal->getCurrency(), deal->getStartDate(), deal->getEndDate(), deal->getStatus());
+        W.exec("DEALLOCATE " + conn.esc("insert_deal"));
         W.commit();
         return true;
     } catch (const std::exception& e) {
@@ -315,7 +313,6 @@ std::vector<int> DatabaseManager::getLendersIdForFacilityById(const int facility
         N.commit();
         for (auto row : R) {
             ids.push_back(row["lender_id"].as<int>());
-            std::cout << row["lender_id"].as<int>() << std::endl;
         }
     } catch (const std::exception& e) {
         std::cerr << "Exception: " << e.what() << std::endl;
@@ -346,6 +343,7 @@ bool DatabaseManager::updateFacility(Facility* facility) {
         pqxx::work W(conn);
         conn.prepare("update_facility", "UPDATE facilities SET deal_id = $2, start_date = $3, end_date = $4, amount = $5, currency = $6, interest_rate = $7 WHERE facility_id = $1");
         W.exec_prepared("update_facility", facility->getFacilityId(), facility->getDeal()->getDealId(), facility->getStartDate(), facility->getEndDate(), facility->getAmount(), facility->getCurrency(), facility->getInterestRate());
+        W.exec("DEALLOCATE " + conn.esc("update_facility"));
         W.commit();
         return true;
     } catch (const std::exception& e) {
@@ -403,7 +401,15 @@ std::vector<Part*> DatabaseManager::getAllParts() {
         pqxx::result R(N.exec("SELECT * FROM parts"));
         N.commit();
         for (auto row : R) {
-            parts.push_back(new Part(row["part_id"].as<int>(), this->getFacilityInstanceById(row["facility_id"].as<int>()), row["amount_repaid"].as<double>(), row["repayment_date"].as<std::string>()));
+            if( row["repayment_date"].is_null()) {
+                parts.push_back(
+                        new Part(row["part_id"].as<int>(), this->getFacilityInstanceById(row["facility_id"].as<int>()),
+                                 row["amount_repaid"].as<double>(), ""));
+            } else {
+                parts.push_back(
+                        new Part(row["part_id"].as<int>(), this->getFacilityInstanceById(row["facility_id"].as<int>()),
+                                 row["amount_repaid"].as<double>(), row["repayment_date"].as<std::string>()));
+            }
         }
     } catch (const std::exception& e) {
         std::cerr << "Exception: " << e.what() << std::endl;
@@ -416,6 +422,7 @@ bool DatabaseManager::updatePart(Part* part) {
         pqxx::work W(conn);
         conn.prepare("update_part", "UPDATE parts SET facility_id = $2, amount_repaid = $3, repayment_date = $4 WHERE part_id = $1");
         W.exec_prepared("update_part", part->getPartId(), part->getFacility()->getFacilityId(), part->getAmountRepaid(), part->getRepaymentDate());
+        W.exec("DEALLOCATE " + conn.esc("update_part"));
         W.commit();
         return true;
     } catch (const std::exception& e) {
@@ -536,4 +543,30 @@ std::vector<Part*>& DatabaseManager::getParts() {
 
 std::vector<Portfolio*>& DatabaseManager::getPortfolios() {
     return portfolios;
+}
+
+bool DatabaseManager::addFacility(Facility* facility) {
+
+    try {
+        pqxx::work W(conn);
+        conn.prepare("insert_facility",
+                     "INSERT INTO facilities (facility_id, deal_id, start_date, end_date, amount, currency, interest_rate) VALUES ($1, $2, $3, $4, $5, $6, $7)");
+        W.exec_prepared("insert_facility", facility->getFacilityId(),facility->getDeal()->getDealId(), facility->getStartDate(), facility->getEndDate(), facility->getAmount(), facility->getCurrency(), facility->getInterestRate());
+        W.exec("DEALLOCATE " + conn.esc("insert_facility"));
+        // W.commit();
+        for(auto lender: facility->getLenders()) {
+            conn.prepare("insert_facility_lender",
+                         "INSERT INTO facility_lenders (facility_id, lender_id) VALUES ($1, $2)");
+            W.exec_prepared("insert_facility_lender", facility->getFacilityId(),lender->getId());
+            W.exec("DEALLOCATE " + conn.esc("insert_facility_lender"));
+            //
+        }
+        W.commit();
+        this->getFacilities().push_back(facility);
+        return true;
+    } catch (const std::exception& e) {
+        std::cerr << "Exception: " << e.what() << std::endl;
+        return false;
+    }
+
 }
